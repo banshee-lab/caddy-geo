@@ -207,9 +207,9 @@ Codename: stable
 Architectures: amd64
 Components: main
 SignWith: <KEYID>
-Limit: 3
 ```
-(`Limit: 3` conserva las últimas 3 versiones; verificar el comportamiento exacto en la versión de reprepro del runner.)
+
+El workflow conserva las últimas tres versiones con `reprepro list` y `reprepro remove`; la versión de reprepro del runner no admite un campo `Limit` en `conf/distributions`.
 
 **Publicación (paso del workflow)**
 1. Checkout de la rama `gh-pages` (contiene `pool/`, `dists/` y `db/` de `reprepro`).

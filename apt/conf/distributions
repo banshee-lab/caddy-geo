@@ -5,4 +5,3 @@ Architectures: amd64
 Components: main
 Description: Custom Caddy builds with MaxMind geolocation
 SignWith: __APT_SIGNING_FINGERPRINT__
-Limit: 3

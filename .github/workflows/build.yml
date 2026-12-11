@@ -157,6 +157,27 @@ jobs:
           sed "s/__APT_SIGNING_FINGERPRINT__/$APT_SIGNING_FINGERPRINT/" \
             "$GITHUB_WORKSPACE/apt/conf/distributions" > conf/distributions
           reprepro --basedir . includedeb stable caddy-geo_"$DEB_VERSION"_amd64.deb
+          version_list="$(reprepro --basedir . --list-format '${version}\n' -T deb list stable caddy-geo | sort -u)"
+          mapfile -t package_versions <<< "$version_list"
+          sorted_versions=()
+          for package_version in "${package_versions[@]}"; do
+            insert_at=${#sorted_versions[@]}
+            for ((index = 0; index < ${#sorted_versions[@]}; index++)); do
+              if dpkg --compare-versions "$package_version" lt "${sorted_versions[$index]}"; then
+                insert_at=$index
+                break
+              fi
+            done
+            sorted_versions=(
+              "${sorted_versions[@]:0:insert_at}"
+              "$package_version"
+              "${sorted_versions[@]:insert_at}"
+            )
+          done
+          for ((index = 0; index < ${#sorted_versions[@]} - 3; index++)); do
+            reprepro --basedir . remove stable "caddy-geo=${sorted_versions[$index]}"
+          done
+
           gpg --batch --armor --export > key.asc
           touch .nojekyll
           rm -f caddy-geo_*.deb
