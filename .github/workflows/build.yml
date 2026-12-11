@@ -25,12 +25,12 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout full history
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version: stable
 
@@ -97,7 +97,7 @@ jobs:
         run: nfpm package --packager deb --config packaging/nfpm.yaml --target build/
 
       - name: Attest package provenance
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: build/caddy-geo_*.deb
 
@@ -116,6 +116,32 @@ jobs:
           export GNUPGHOME="$RUNNER_TEMP/gnupg"
           mkdir -m 0700 "$GNUPGHOME"
           printf '%s' "$APT_GPG_PRIVATE_KEY" | gpg --batch --import
+          APT_SIGNING_FINGERPRINT="$(gpg --batch --with-colons --list-secret-keys |
+            awk -F: '$1 == "fpr" { print $10; exit }')"
+          if [[ ! "$APT_SIGNING_FINGERPRINT" =~ ^[A-Fa-f0-9]{40,64}$ ]]; then
+            echo "Could not determine the imported apt signing key fingerprint." >&2
+            exit 1
+          fi
+          if [[ -n "$APT_GPG_PASSPHRASE" ]]; then
+            PRESET_PASSPHRASE="$(gpgconf --list-dirs libexecdir)/gpg-preset-passphrase"
+            if [[ ! -x "$PRESET_PASSPHRASE" ]]; then
+              echo "gpg-preset-passphrase is unavailable on the runner." >&2
+              exit 1
+            fi
+            printf 'allow-preset-passphrase\n' > "$GNUPGHOME/gpg-agent.conf"
+            gpgconf --kill gpg-agent
+            gpgconf --launch gpg-agent
+            mapfile -t APT_KEYGRIPS < <(gpg --batch --with-colons --with-keygrip \
+              --list-secret-keys "$APT_SIGNING_FINGERPRINT" |
+              awk -F: '$1 == "grp" { print $10 }')
+            if [[ ${#APT_KEYGRIPS[@]} -eq 0 ]]; then
+              echo "Could not determine keygrips for the apt signing key." >&2
+              exit 1
+            fi
+            for keygrip in "${APT_KEYGRIPS[@]}"; do
+              printf '%s' "$APT_GPG_PASSPHRASE" | "$PRESET_PASSPHRASE" --preset "$keygrip"
+            done
+          fi
 
           gh repo clone "$GITHUB_REPOSITORY" "$RUNNER_TEMP/pages"
           cd "$RUNNER_TEMP/pages"
@@ -128,7 +154,8 @@ jobs:
           fi
           cp "$GITHUB_WORKSPACE"/build/caddy-geo_*.deb .
           mkdir -p conf
-          cp "$GITHUB_WORKSPACE/apt/conf/distributions" conf/distributions
+          sed "s/__APT_SIGNING_FINGERPRINT__/$APT_SIGNING_FINGERPRINT/" \
+            "$GITHUB_WORKSPACE/apt/conf/distributions" > conf/distributions
           reprepro --basedir . includedeb stable caddy-geo_"$DEB_VERSION"_amd64.deb
           gpg --batch --armor --export > key.asc
           touch .nojekyll

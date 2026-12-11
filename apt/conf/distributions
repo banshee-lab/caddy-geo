@@ -4,5 +4,5 @@ Codename: stable
 Architectures: amd64
 Components: main
 Description: Custom Caddy builds with MaxMind geolocation
-SignWith: !gpg --batch --yes --pinentry-mode loopback --passphrase "$APT_GPG_PASSPHRASE" --detach-sign --armor --output "$2" "$1"
+SignWith: __APT_SIGNING_FINGERPRINT__
 Limit: 3
