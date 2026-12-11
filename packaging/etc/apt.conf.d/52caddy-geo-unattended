@@ -1,0 +1,4 @@
+Unattended-Upgrade::Origins-Pattern {
+    "o=caddy-geo,n=stable";
+};
+Unattended-Upgrade::Automatic-Reboot "false";

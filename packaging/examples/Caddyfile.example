@@ -1,0 +1,27 @@
+# Adapt the host name and upstream for your service.
+(app) {
+	reverse_proxy 127.0.0.1:8080
+}
+
+example.com {
+	@allow_country maxmind_geolocation {
+		db_path /var/lib/GeoIP/GeoLite2-Country.mmdb
+		allow_countries AR UY CL
+	}
+	@allow_asn maxmind_geolocation {
+		db_path /var/lib/GeoIP/GeoLite2-ASN.mmdb
+		allow_asn 12345
+	}
+
+	route {
+		handle @allow_country {
+			import app
+		}
+		handle @allow_asn {
+			import app
+		}
+		handle {
+			respond "Forbidden" 403
+		}
+	}
+}

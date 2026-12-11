@@ -1,0 +1,4 @@
+DPkg::Pre-Install-Pkgs {
+    "/usr/lib/caddy-geo/validate-upgrade";
+};
+DPkg::Tools::Options::/usr/lib/caddy-geo/validate-upgrade::Version "1";

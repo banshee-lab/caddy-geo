@@ -1,0 +1,46 @@
+name: caddy-geo
+arch: amd64
+platform: linux
+version: ${CADDY_UPSTREAM}
+release: ${BUILD_N}
+maintainer: Caddy Geo Maintainers <noreply@users.noreply.github.com>
+description: Caddy web server custom build with MaxMind geolocation
+vendor: caddy-geo
+homepage: https://github.com/${GITHUB_REPOSITORY}
+license: Apache-2.0
+provides:
+  - caddy
+conflicts:
+  - caddy
+replaces:
+  - caddy
+contents:
+  - src: build/caddy
+    dst: /usr/bin/caddy
+    file_info:
+      mode: 0755
+  - src: packaging/caddy.service
+    dst: /lib/systemd/system/caddy.service
+  - src: packaging/caddy.sysusers
+    dst: /usr/lib/sysusers.d/caddy.conf
+  - src: packaging/lib/validate-upgrade
+    dst: /usr/lib/caddy-geo/validate-upgrade
+    file_info:
+      mode: 0755
+  - src: packaging/etc/apt.conf.d/60caddy-geo-validate
+    dst: /etc/apt/apt.conf.d/60caddy-geo-validate
+    type: config|noreplace
+  - src: packaging/etc/apt.conf.d/52caddy-geo-unattended
+    dst: /etc/apt/apt.conf.d/52caddy-geo-unattended
+    type: config|noreplace
+  - src: packaging/examples/Caddyfile.example
+    dst: /usr/share/doc/caddy-geo/Caddyfile.example
+scripts:
+  postinstall: packaging/scripts/postinstall.sh
+  preremove: packaging/scripts/preremove.sh
+overrides:
+  deb:
+    depends:
+      - adduser
+      - systemd
+      - apt

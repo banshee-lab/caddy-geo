@@ -1,0 +1,2 @@
+# renovate: datasource=go depName=github.com/porech/caddy-maxmind-geolocation
+v1.0.3

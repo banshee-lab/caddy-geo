@@ -1,0 +1,35 @@
+#!/bin/bash
+set -Eeuo pipefail
+
+readonly package_name=caddy-geo
+readonly config=/etc/caddy/Caddyfile
+readonly binary_path=./usr/bin/caddy
+tmpdir=$(mktemp -d /run/caddy-geo-validate.XXXXXX)
+chmod 0755 "$tmpdir"
+trap 'rm -rf "$tmpdir"' EXIT
+
+# APT hook protocol 1 supplies the .deb archive paths, one per line. Read the
+# package metadata from each archive so unrelated package upgrades are ignored.
+while IFS= read -r archive; do
+    [[ -z "$archive" || ! -f "$archive" ]] && continue
+    package=$(dpkg-deb -f "$archive" Package)
+    [[ "$package" == "$package_name" ]] || continue
+    version=$(dpkg-deb -f "$archive" Version)
+    if [[ ! -f "$config" ]]; then
+        echo "caddy-geo: cannot validate upgrade: $config does not exist" >&2
+        exit 1
+    fi
+    candidate="$tmpdir/caddy"
+    dpkg-deb --fsys-tarfile "$archive" | tar -xO "$binary_path" > "$candidate"
+    chmod 0755 "$candidate"
+    echo "caddy-geo: validating $version before installation" >&2
+    systemd-run --wait --pipe --collect \
+        -p User=caddy \
+        -p ProtectSystem=strict \
+        -p ProtectHome=yes \
+        -p PrivateTmp=yes \
+        -p ReadOnlyPaths=/etc/caddy \
+        -p ReadOnlyPaths=/var/lib/GeoIP \
+        -p ReadWritePaths=/var/lib/caddy \
+        "$candidate" validate --config "$config" --adapter caddyfile
+done

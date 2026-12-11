@@ -1,0 +1,2 @@
+# renovate: datasource=github-releases depName=caddyserver/caddy
+v2.10.2

@@ -1,0 +1,152 @@
+name: Build and publish caddy-geo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - CADDY_VERSION
+      - MAXMIND_PLUGIN_VERSION
+      - packaging/**
+      - apt/**
+      - .github/workflows/build.yml
+  workflow_dispatch:
+
+concurrency:
+  group: caddy-geo-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - name: Install build tools
+        env:
+          XCADDY_VERSION: v0.4.4
+          NFPM_VERSION: v2.41.3
+        run: |
+          set -euo pipefail
+          go install github.com/caddyserver/xcaddy/cmd/xcaddy@"$XCADDY_VERSION"
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@"$NFPM_VERSION"
+          sudo apt-get update
+          sudo apt-get install --yes reprepro gnupg
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Calculate and reserve package version
+        id: version
+        run: |
+          set -euo pipefail
+          CADDY_TAG="$(awk '!/^#/ && NF {print; exit}' CADDY_VERSION)"
+          PLUGIN_VERSION="$(awk '!/^#/ && NF {print; exit}' MAXMIND_PLUGIN_VERSION)"
+          [[ "$CADDY_TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]] || { echo "Invalid Caddy version: $CADDY_TAG" >&2; exit 1; }
+          CADDY_UPSTREAM="${BASH_REMATCH[1]}"
+          [[ "$PLUGIN_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid plugin version: $PLUGIN_VERSION" >&2; exit 1; }
+          git fetch --tags --force
+          LAST="$(git tag -l "v${CADDY_UPSTREAM}-*" | sed "s/^v${CADDY_UPSTREAM}-//" | grep -E '^[0-9]+$' | sort -n | tail -n1 || true)"
+          BUILD_N=$(( ${LAST:-0} + 1 ))
+          DEB_VERSION="${CADDY_UPSTREAM}-${BUILD_N}"
+          RELEASE_TAG="v${DEB_VERSION}"
+          if git ls-remote --exit-code --tags origin "refs/tags/${RELEASE_TAG}" >/dev/null 2>&1; then
+            echo "Refusing to reuse existing tag $RELEASE_TAG" >&2
+            exit 1
+          fi
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git tag -a "$RELEASE_TAG" -m "caddy-geo ${DEB_VERSION}"
+          git push origin "$RELEASE_TAG"
+          {
+            echo "caddy_tag=$CADDY_TAG"
+            echo "plugin_version=$PLUGIN_VERSION"
+            echo "caddy_upstream=$CADDY_UPSTREAM"
+            echo "build_n=$BUILD_N"
+            echo "deb_version=$DEB_VERSION"
+            echo "release_tag=$RELEASE_TAG"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build Caddy with MaxMind plugin
+        env:
+          CADDY_TAG: ${{ steps.version.outputs.caddy_tag }}
+          PLUGIN_VERSION: ${{ steps.version.outputs.plugin_version }}
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 xcaddy build "$CADDY_TAG" \
+            --with "github.com/porech/caddy-maxmind-geolocation@$PLUGIN_VERSION" \
+            --output build/caddy
+          build/caddy list-modules | grep -q '^http\.matchers\.maxmind_geolocation$'
+
+      - name: Package Debian archive
+        env:
+          CADDY_UPSTREAM: ${{ steps.version.outputs.caddy_upstream }}
+          BUILD_N: ${{ steps.version.outputs.build_n }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: nfpm package --packager deb --config packaging/nfpm.yaml --target build/
+
+      - name: Attest package provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: build/caddy-geo_*.deb
+
+      - name: Publish apt repository on GitHub Pages
+        env:
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+          APT_GPG_PASSPHRASE: ${{ secrets.APT_GPG_PASSPHRASE }}
+          GH_TOKEN: ${{ github.token }}
+          DEB_VERSION: ${{ steps.version.outputs.deb_version }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$APT_GPG_PRIVATE_KEY" ]]; then
+            echo "Set the APT_GPG_PRIVATE_KEY Actions secret before publishing." >&2
+            exit 1
+          fi
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -m 0700 "$GNUPGHOME"
+          printf '%s' "$APT_GPG_PRIVATE_KEY" | gpg --batch --import
+
+          gh repo clone "$GITHUB_REPOSITORY" "$RUNNER_TEMP/pages"
+          cd "$RUNNER_TEMP/pages"
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git fetch origin gh-pages
+            git checkout -B gh-pages origin/gh-pages
+          else
+            git checkout --orphan gh-pages
+            git clean -fdx
+          fi
+          cp "$GITHUB_WORKSPACE"/build/caddy-geo_*.deb .
+          mkdir -p conf
+          cp "$GITHUB_WORKSPACE/apt/conf/distributions" conf/distributions
+          reprepro --basedir . includedeb stable caddy-geo_"$DEB_VERSION"_amd64.deb
+          gpg --batch --armor --export > key.asc
+          touch .nojekyll
+          rm -f caddy-geo_*.deb
+
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout --orphan publish-pages
+          git add -A
+          git commit -m "Publish caddy-geo ${DEB_VERSION} apt repository"
+          git push --force origin publish-pages:gh-pages
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.version.outputs.release_tag }}
+          DEB_VERSION: ${{ steps.version.outputs.deb_version }}
+        run: |
+          gh release create "$RELEASE_TAG" build/caddy-geo_*.deb \
+            --title "caddy-geo $DEB_VERSION" \
+            --notes "Custom Caddy build with MaxMind geolocation. Package version: $DEB_VERSION."
