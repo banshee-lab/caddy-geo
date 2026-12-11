@@ -1,0 +1,20 @@
+Package: caddy-geo
+Version: 2.11.9-3
+Architecture: amd64
+License: Apache-2.0
+Maintainer: Caddy Geo Maintainers <noreply@users.noreply.github.com>
+Installed-Size: 49422
+Replaces: caddy
+Provides: caddy
+Depends: adduser, systemd, apt
+Conflicts: caddy
+Homepage: https://github.com/banshee-lab/caddy-geo
+Priority: optional
+Section: 
+Filename: pool/main/c/caddy-geo/caddy-geo_2.11.9-3_amd64.deb
+Size: 18535626
+SHA256: eaff856b938b874419525251ad219ddfb1a26da4d55c6792de2149dbabaaf590
+SHA1: 9e45a236b0fdc64f596f9afd755a11e5bd15c86e
+MD5sum: d9cd73dfff886a36e308b5bc35240164
+Description: Caddy web server custom build with MaxMind geolocation
+

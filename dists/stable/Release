@@ -1,0 +1,19 @@
+Origin: caddy-geo
+Label: caddy-geo
+Codename: stable
+Date: Fri, 11 Dec 2026 16:39:11 UTC
+Architectures: amd64
+Components: main
+Description: Custom Caddy builds with MaxMind geolocation
+MD5Sum:
+ 93eda4071b47818c92adc167e0c04f40 634 main/binary-amd64/Packages
+ c4f655702d75e9b9b4f9905023f73cac 440 main/binary-amd64/Packages.gz
+ 0b3362938e6f57b21710942b48c31840 129 main/binary-amd64/Release
+SHA1:
+ b1b8919b939ce6d8d5121f08e1df0dedb23b433a 634 main/binary-amd64/Packages
+ 6958a17a690c62f8c360929a7b97e1b3a8a5848a 440 main/binary-amd64/Packages.gz
+ e91dba6a53a432df2864566d96ea0a43c2c9749a 129 main/binary-amd64/Release
+SHA256:
+ aad5f1a46fd9fb578178aaec98777da6792b63ce05effaa62f8a54e30793571c 634 main/binary-amd64/Packages
+ fab66bbee4d3244cee0feed548ac9246fdd65bfe4132fe33c96d6a1e44ecf3d5 440 main/binary-amd64/Packages.gz
+ 3dac43780e044d950cc47c35bf03c9bfa58f6bc4843e79ac568ac553b33951c4 129 main/binary-amd64/Release

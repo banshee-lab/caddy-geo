@@ -1,0 +1,7 @@
+Origin: caddy-geo
+Label: caddy-geo
+Codename: stable
+Architectures: amd64
+Components: main
+Description: Custom Caddy builds with MaxMind geolocation
+SignWith: 14D96E26D88479237C361B67CFB135E37E455D67
