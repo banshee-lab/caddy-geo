@@ -33,5 +33,6 @@ while IFS= read -r archive; do
         -p ReadOnlyPaths=/etc/caddy \
         -p ReadOnlyPaths=/var/lib/GeoIP \
         -p ReadWritePaths=/var/lib/caddy \
+        -p ReadWritePaths=/var/log/caddy \
         "$candidate" validate --config "$config" --adapter caddyfile
 done

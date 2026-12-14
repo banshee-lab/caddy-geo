@@ -258,11 +258,15 @@ El hook recibe por stdin la lista de paquetes a instalar. Si encuentra `caddy-ge
    `dpkg-deb --fsys-tarfile <deb> | tar -xO ./usr/bin/caddy > $TMP/caddy`.
    No usar `/run`: suele estar montado con `noexec`, por lo que `systemd-run` no
    puede iniciar el binario extraído.
+   Al desplegar este cambio, la actualización inicial requiere corregir también
+   el hook ya instalado en el host: APT ejecuta la versión antigua antes de
+   instalar el paquete nuevo.
 2. Valida en sandbox:
    ```bash
    systemd-run --wait --pipe --collect \
      -p User=caddy -p ProtectSystem=strict -p ProtectHome=yes -p PrivateTmp=yes \
      -p ReadOnlyPaths=/etc/caddy -p ReadOnlyPaths=/var/lib/GeoIP \
+     -p ReadWritePaths=/var/log/caddy \
      $TMP/caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
    ```
    (agregar `-p EnvironmentFile=...` si el Caddyfile usa variables de entorno).
