@@ -4,7 +4,9 @@ set -Eeuo pipefail
 readonly package_name=caddy-geo
 readonly config=/etc/caddy/Caddyfile
 readonly binary_path=./usr/bin/caddy
-tmpdir=$(mktemp -d /run/caddy-geo-validate.XXXXXX)
+# /run is commonly mounted noexec. Keep the extracted candidate beside this
+# root-owned hook so systemd can execute it during validation.
+tmpdir=$(mktemp -d /usr/lib/caddy-geo/validate.XXXXXX)
 chmod 0755 "$tmpdir"
 trap 'rm -rf "$tmpdir"' EXIT
 

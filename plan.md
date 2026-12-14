@@ -254,8 +254,10 @@ DPkg::Pre-Install-Pkgs { "/usr/lib/caddy-geo/validate-upgrade"; };
 DPkg::Tools::Options::/usr/lib/caddy-geo/validate-upgrade::Version "3";
 ```
 El hook recibe por stdin la lista de paquetes a instalar. Si encuentra `caddy-geo` con un `.deb` nuevo:
-1. Extrae el binario a un directorio temporal:
+1. Extrae el binario a un directorio temporal bajo `/usr/lib/caddy-geo`:
    `dpkg-deb --fsys-tarfile <deb> | tar -xO ./usr/bin/caddy > $TMP/caddy`.
+   No usar `/run`: suele estar montado con `noexec`, por lo que `systemd-run` no
+   puede iniciar el binario extraído.
 2. Valida en sandbox:
    ```bash
    systemd-run --wait --pipe --collect \
