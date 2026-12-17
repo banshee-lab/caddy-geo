@@ -1,4 +1,4 @@
-# Plan: Caddy custom (xcaddy + MaxMind) como paquete `.deb` con repo apt propio
+# Plan: Caddy custom (xcaddy + Coraza WAF + MaxMind) como paquete `.deb` con repo apt propio
 
 **Objetivo:** build propio de Caddy con whitelist/bloqueo por país y ASN desde el Caddyfile, empaquetado como `.deb` y publicado en un repo apt alojado en el mismo repo GitHub. El servidor se actualiza con apt (`unattended-upgrades`), validando la config con el binario nuevo **antes** de instalarlo.
 
@@ -8,7 +8,7 @@
 |---|---|
 | Arquitectura | linux/amd64, Ubuntu |
 | Repo | público, un solo repo: build + paquete + repo apt |
-| Plugin | `github.com/porech/caddy-maxmind-geolocation`, versión fijada |
+| Plugins | `github.com/porech/caddy-maxmind-geolocation` y `github.com/corazawaf/coraza-caddy/v2`, versiones fijadas |
 | Versiones de entrada | Renovate abre PR; el merge dispara el build |
 | Distribución | repo apt firmado con GPG, publicado en GitHub Pages |
 | Actualización | apt + `unattended-upgrades` (reemplaza a `caddyctl update`) |
@@ -48,6 +48,7 @@ DEB_VERSION="${CADDY}-${BUILD_N}"
 renovate.json
 CADDY_VERSION                  # lo actualiza Renovate
 MAXMIND_PLUGIN_VERSION         # lo actualiza Renovate
+CORAZA_PLUGIN_VERSION          # lo actualiza Renovate
 packaging/
   nfpm.yaml
   caddy.service
@@ -56,8 +57,8 @@ packaging/
     postinstall.sh
     preremove.sh
   etc/
-    apt.conf.d/52caddy-geo-unattended
-    apt.conf.d/60caddy-geo-validate
+    apt.conf.d/52caddy-waf-unattended
+    apt.conf.d/60caddy-waf-validate
   lib/validate-upgrade         # hook de validación pre-instalación
   examples/Caddyfile.example
 apt/
@@ -78,14 +79,21 @@ v2.X.Y
 vX.Y.Z
 ```
 
+```
+# CORAZA_PLUGIN_VERSION
+# renovate: datasource=go depName=github.com/corazawaf/coraza-caddy/v2
+vX.Y.Z
+```
+
 ```json
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "recreateWhen": "never",
   "customManagers": [
     {
       "customType": "regex",
-      "managerFilePatterns": ["/^CADDY_VERSION$/", "/^MAXMIND_PLUGIN_VERSION$/"],
+      "managerFilePatterns": ["/^CADDY_VERSION$/", "/^MAXMIND_PLUGIN_VERSION$/", "/^CORAZA_PLUGIN_VERSION$/"],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\n(?<currentValue>\\S+)"
       ]
@@ -102,7 +110,7 @@ vX.Y.Z
 
 ## 4. Workflow (`build.yml`)
 
-**Triggers:** `push` a `main` con `paths` (`CADDY_VERSION`, `MAXMIND_PLUGIN_VERSION`, `packaging/**`, `apt/**`, el workflow) y `workflow_dispatch`. Sin `schedule`.
+**Triggers:** `push` a `main` con `paths` (`CADDY_VERSION`, `MAXMIND_PLUGIN_VERSION`, `CORAZA_PLUGIN_VERSION`, `packaging/**`, `apt/**`, el workflow) y `workflow_dispatch`. Sin `schedule`.
 
 **Permisos:** `contents: write`, `id-token: write`, `attestations: write`.
 
@@ -113,28 +121,29 @@ vX.Y.Z
    ```bash
    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 xcaddy build "$CADDY_VERSION" \
      --with "github.com/porech/caddy-maxmind-geolocation@$PLUGIN_VERSION" \
+     --with "github.com/corazawaf/coraza-caddy/v2@$CORAZA_PLUGIN_VERSION" \
      --output build/caddy
    ```
-4. Sanity check: `build/caddy list-modules | grep maxmind`.
+4. Sanity check: confirmar `http.matchers.maxmind_geolocation` y `http.handlers.coraza_waf` en `build/caddy list-modules`.
 5. Empaquetar: `nfpm package -p deb -f packaging/nfpm.yaml` con `version: ${CADDY_UPSTREAM}` y `release: ${BUILD_N}`.
 6. Atestación de procedencia (`actions/attest-build-provenance`) sobre el `.deb`.
 7. Publicar el repo apt (sección 6).
 8. Crear el GitHub Release con el `.deb` adjunto (respaldo de versiones que `reprepro` ya haya descartado).
 
-## 5. Paquete `caddy-geo`
+## 5. Paquete `caddy-waf`
 
 `packaging/nfpm.yaml` (esencial):
 
 ```yaml
-name: caddy-geo
+name: caddy-waf
 arch: amd64
 version: ${CADDY_UPSTREAM}      # 2.10.2
 release: ${BUILD_N}             # → Version: 2.10.2-7
 maintainer: <nombre> <mail>
-description: Caddy web server (custom build with MaxMind geolocation)
+description: Caddy web server (custom build with Coraza WAF and MaxMind geolocation)
 provides: [caddy]
-conflicts: [caddy]
-replaces: [caddy]
+conflicts: [caddy, caddy-geo]
+replaces: [caddy, caddy-geo]
 contents:
   - src: build/caddy
     dst: /usr/bin/caddy
@@ -143,16 +152,16 @@ contents:
   - src: packaging/caddy.sysusers
     dst: /usr/lib/sysusers.d/caddy.conf
   - src: packaging/lib/validate-upgrade
-    dst: /usr/lib/caddy-geo/validate-upgrade
+    dst: /usr/lib/caddy-waf/validate-upgrade
     file_info: { mode: 0755 }
-  - src: packaging/etc/apt.conf.d/60caddy-geo-validate
-    dst: /etc/apt/apt.conf.d/60caddy-geo-validate
+  - src: packaging/etc/apt.conf.d/60caddy-waf-validate
+    dst: /etc/apt/apt.conf.d/60caddy-waf-validate
     type: config|noreplace
-  - src: packaging/etc/apt.conf.d/52caddy-geo-unattended
-    dst: /etc/apt/apt.conf.d/52caddy-geo-unattended
+  - src: packaging/etc/apt.conf.d/52caddy-waf-unattended
+    dst: /etc/apt/apt.conf.d/52caddy-waf-unattended
     type: config|noreplace
   - src: packaging/examples/Caddyfile.example
-    dst: /usr/share/doc/caddy-geo/Caddyfile.example
+    dst: /usr/share/doc/caddy-waf/Caddyfile.example
 scripts:
   postinstall: packaging/scripts/postinstall.sh
   preremove: packaging/scripts/preremove.sh
@@ -202,7 +211,7 @@ WantedBy=multi-user.target
 `apt/conf/distributions`:
 ```
 Origin: <user>
-Label: caddy-geo
+Label: caddy-waf
 Codename: stable
 Architectures: amd64
 Components: main
@@ -214,7 +223,7 @@ El workflow conserva las últimas tres versiones con `reprepro list` y `reprepro
 **Publicación (paso del workflow)**
 1. Checkout de la rama `gh-pages` (contiene `pool/`, `dists/` y `db/` de `reprepro`).
 2. Importar la clave GPG desde el secret `APT_GPG_PRIVATE_KEY` (+ passphrase si la tiene).
-3. `reprepro -b . includedeb stable build/caddy-geo_*.deb`
+3. `reprepro -b . includedeb stable build/caddy-waf_*.deb`
 4. Exportar la clave pública a `key.asc`; agregar `.nojekyll`.
 5. Commit **huérfano y force-push** a `gh-pages`, para que el historial no acumule un binario de ~40 MB por build.
 
@@ -226,14 +235,14 @@ El workflow conserva las últimas tres versiones con `reprepro list` y `reprepro
 
 ```bash
 sudo install -d -m 0755 /etc/apt/keyrings
-sudo curl -fsSL https://<user>.github.io/<repo>/key.asc -o /etc/apt/keyrings/caddy-geo.asc
+sudo curl -fsSL https://<user>.github.io/<repo>/key.asc -o /etc/apt/keyrings/caddy-waf.asc
 
-sudo tee /etc/apt/sources.list.d/caddy-geo.sources <<'EOF'
+sudo tee /etc/apt/sources.list.d/caddy-waf.sources <<'EOF'
 Types: deb
 URIs: https://<user>.github.io/<repo>
 Suites: stable
 Components: main
-Signed-By: /etc/apt/keyrings/caddy-geo.asc
+Signed-By: /etc/apt/keyrings/caddy-waf.asc
 EOF
 
 sudo apt update
@@ -241,20 +250,20 @@ sudo apt update
 
 ## 8. Actualización automática
 
-**`unattended-upgrades`** (`52caddy-geo-unattended`, viene en el paquete):
+**`unattended-upgrades`** (`52caddy-waf-unattended`, viene en el paquete):
 ```
 Unattended-Upgrade::Origins-Pattern { "o=<user>,n=stable"; };
 Unattended-Upgrade::Automatic-Reboot "false";
 ```
 El cadencia la marcan `apt-daily.timer` y `apt-daily-upgrade.timer` (diaria por defecto). Para algo más frecuente, hacer un override de ambos timers.
 
-**Validación previa (`60caddy-geo-validate` + `validate-upgrade`)**
+**Validación previa (`60caddy-waf-validate` + `validate-upgrade`)**
 ```
-DPkg::Pre-Install-Pkgs { "/usr/lib/caddy-geo/validate-upgrade"; };
-DPkg::Tools::Options::/usr/lib/caddy-geo/validate-upgrade::Version "3";
+DPkg::Pre-Install-Pkgs { "/usr/lib/caddy-waf/validate-upgrade"; };
+DPkg::Tools::Options::/usr/lib/caddy-waf/validate-upgrade::Version "3";
 ```
-El hook recibe por stdin la lista de paquetes a instalar. Si encuentra `caddy-geo` con un `.deb` nuevo:
-1. Extrae el binario a un directorio temporal bajo `/usr/lib/caddy-geo`:
+El hook recibe por stdin la lista de paquetes a instalar. Si encuentra `caddy-waf` con un `.deb` nuevo:
+1. Extrae el binario a un directorio temporal bajo `/usr/lib/caddy-waf`:
    `dpkg-deb --fsys-tarfile <deb> | tar -xO ./usr/bin/caddy > $TMP/caddy`.
    No usar `/run`: suele estar montado con `noexec`, por lo que `systemd-run` no
    puede iniciar el binario extraído.
@@ -275,7 +284,7 @@ El hook recibe por stdin la lista de paquetes a instalar. Si encuentra `caddy-ge
 > **Hay que probarlo en una VM:** confirmar que `unattended-upgrades` respeta el abort del hook y deja el sistema intacto.
 > **Limitación:** el hook lo trae el paquete, así que la primera instalación no se valida. Ese paso se hace a mano durante la migración.
 
-**Pérdida respecto a `caddyctl`:** no hay rollback automático por health check post-restart, porque `postinst` no puede reinstalar la versión previa mientras dpkg tiene el lock. La protección principal es la validación previa. Rollback manual: `apt install caddy-geo=<versión>` (el repo conserva las últimas 3; las anteriores están como asset en los Releases).
+**Pérdida respecto a `caddyctl`:** no hay rollback automático por health check post-restart, porque `postinst` no puede reinstalar la versión previa mientras dpkg tiene el lock. La protección principal es la validación previa. Rollback manual: `apt install caddy-waf=<versión>` (el repo conserva las últimas 3; las anteriores están como asset en los Releases).
 
 **Alertas:** `Unattended-Upgrade::Mail` y un drop-in `OnFailure=` en `apt-daily-upgrade.service` hacia mail/ntfy.
 
@@ -323,7 +332,7 @@ example.com {
 
 1. Backup: `/etc/caddy`, `/var/lib/caddy` y la unit actual. Anotar `dpkg -L caddy`.
 2. Agregar el repo (sección 7).
-3. `sudo apt install caddy-geo`. Por `Conflicts/Replaces`, apt quita `caddy` sin purgarlo, así que `/etc/caddy` y `/var/lib/caddy` quedan intactos.
+3. `sudo apt install caddy-waf`. Por `Conflicts/Replaces`, apt quita `caddy` sin purgarlo, así que `/etc/caddy` y `/var/lib/caddy` quedan intactos.
 4. **No hacer `apt purge caddy` después:** podría borrar `/etc/caddy` o el usuario. Si se quiere limpiar el estado residual (`rc`), hacerlo solo con el backup a mano.
 5. Validar a mano la primera vez: `sudo -u caddy /usr/bin/caddy validate --config /etc/caddy/Caddyfile`.
 6. `sudo systemctl enable --now caddy`; verificar `caddy list-modules | grep maxmind`, `systemctl status caddy` y una prueba desde una IP permitida y otra bloqueada.
@@ -341,7 +350,7 @@ example.com {
 
 ## 13. Orden de implementación
 
-1. Verificar tags del plugin y definir `MAXMIND_PLUGIN_VERSION`.
+1. Verificar tags de los plugins y definir `MAXMIND_PLUGIN_VERSION` y `CORAZA_PLUGIN_VERSION`.
 2. Crear el repo con los archivos de versión, `renovate.json` y activar Renovate.
 3. Generar la clave GPG y cargar el secret.
 4. `nfpm.yaml`, unit, `sysusers` y scripts. Instalar el `.deb` a mano en una VM Ubuntu.

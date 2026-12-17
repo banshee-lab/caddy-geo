@@ -1,19 +1,21 @@
-name: caddy-geo
+name: caddy-waf
 arch: amd64
 platform: linux
 version: ${CADDY_UPSTREAM}
 release: ${BUILD_N}
-maintainer: Caddy Geo Maintainers <noreply@users.noreply.github.com>
-description: Caddy web server custom build with MaxMind geolocation
-vendor: caddy-geo
+maintainer: Caddy WAF Maintainers <noreply@users.noreply.github.com>
+description: Caddy web server custom build with Coraza WAF and MaxMind geolocation
+vendor: caddy-waf
 homepage: https://github.com/${GITHUB_REPOSITORY}
 license: Apache-2.0
 provides:
   - caddy
 conflicts:
   - caddy
+  - caddy-geo
 replaces:
   - caddy
+  - caddy-geo
 contents:
   - src: build/caddy
     dst: /usr/bin/caddy
@@ -24,17 +26,17 @@ contents:
   - src: packaging/caddy.sysusers
     dst: /usr/lib/sysusers.d/caddy.conf
   - src: packaging/lib/validate-upgrade
-    dst: /usr/lib/caddy-geo/validate-upgrade
+    dst: /usr/lib/caddy-waf/validate-upgrade
     file_info:
       mode: 0755
-  - src: packaging/etc/apt.conf.d/60caddy-geo-validate
-    dst: /etc/apt/apt.conf.d/60caddy-geo-validate
+  - src: packaging/etc/apt.conf.d/60caddy-waf-validate
+    dst: /etc/apt/apt.conf.d/60caddy-waf-validate
     type: config|noreplace
-  - src: packaging/etc/apt.conf.d/52caddy-geo-unattended
-    dst: /etc/apt/apt.conf.d/52caddy-geo-unattended
+  - src: packaging/etc/apt.conf.d/52caddy-waf-unattended
+    dst: /etc/apt/apt.conf.d/52caddy-waf-unattended
     type: config|noreplace
   - src: packaging/examples/Caddyfile.example
-    dst: /usr/share/doc/caddy-geo/Caddyfile.example
+    dst: /usr/share/doc/caddy-waf/Caddyfile.example
 scripts:
   postinstall: packaging/scripts/postinstall.sh
   preremove: packaging/scripts/preremove.sh

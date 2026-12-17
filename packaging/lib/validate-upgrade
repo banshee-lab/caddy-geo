@@ -1,12 +1,12 @@
 #!/bin/bash
 set -Eeuo pipefail
 
-readonly package_name=caddy-geo
+readonly package_name=caddy-waf
 readonly config=/etc/caddy/Caddyfile
 readonly binary_path=./usr/bin/caddy
 # /run is commonly mounted noexec. Keep the extracted candidate beside this
 # root-owned hook so systemd can execute it during validation.
-tmpdir=$(mktemp -d /usr/lib/caddy-geo/validate.XXXXXX)
+tmpdir=$(mktemp -d /usr/lib/caddy-waf/validate.XXXXXX)
 chmod 0755 "$tmpdir"
 trap 'rm -rf "$tmpdir"' EXIT
 
@@ -18,13 +18,13 @@ while IFS= read -r archive; do
     [[ "$package" == "$package_name" ]] || continue
     version=$(dpkg-deb -f "$archive" Version)
     if [[ ! -f "$config" ]]; then
-        echo "caddy-geo: cannot validate upgrade: $config does not exist" >&2
+        echo "caddy-waf: cannot validate upgrade: $config does not exist" >&2
         exit 1
     fi
     candidate="$tmpdir/caddy"
     dpkg-deb --fsys-tarfile "$archive" | tar -xO "$binary_path" > "$candidate"
     chmod 0755 "$candidate"
-    echo "caddy-geo: validating $version before installation" >&2
+    echo "caddy-waf: validating $version before installation" >&2
     systemd-run --wait --pipe --collect \
         -p User=caddy \
         -p ProtectSystem=strict \

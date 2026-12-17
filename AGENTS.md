@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-This repository builds and publishes a custom `caddy-geo` Debian package; it has no application source tree or test suite. `.github/workflows/build.yml` builds the Caddy binary, packages it, attests provenance, and publishes the signed apt repository. `CADDY_VERSION` and `MAXMIND_PLUGIN_VERSION` are Renovate-managed inputs. `packaging/` contains nfpm metadata, the systemd unit and sysusers entry, package lifecycle scripts, apt configuration, the upgrade validation hook, and an example Caddyfile. `apt/conf/distributions` configures reprepro. `plan.md` records operational and migration decisions.
+This repository builds and publishes a custom `caddy-waf` Debian package; it has no application source tree or test suite. `.github/workflows/build.yml` builds the Caddy binary, packages it, attests provenance, and publishes the signed apt repository. `CADDY_VERSION`, `MAXMIND_PLUGIN_VERSION`, and `CORAZA_PLUGIN_VERSION` are Renovate-managed inputs. `packaging/` contains nfpm metadata, the systemd unit and sysusers entry, package lifecycle scripts, apt configuration, the upgrade validation hook, and an example Caddyfile. `apt/conf/distributions` configures reprepro. `plan.md` records operational and migration decisions.
 
 ## Build, Test, and Development Commands
 
@@ -11,9 +11,11 @@ The release workflow is the authoritative end-to-end build. To build locally, in
 ```sh
 CADDY_TAG="$(awk '!/^#/ && NF {print; exit}' CADDY_VERSION)"
 PLUGIN_VERSION="$(awk '!/^#/ && NF {print; exit}' MAXMIND_PLUGIN_VERSION)"
+CORAZA_PLUGIN_VERSION="$(awk '!/^#/ && NF {print; exit}' CORAZA_PLUGIN_VERSION)"
 mkdir -p build
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 xcaddy build "$CADDY_TAG" \
   --with "github.com/porech/caddy-maxmind-geolocation@$PLUGIN_VERSION" \
+  --with "github.com/corazawaf/coraza-caddy/v2@$CORAZA_PLUGIN_VERSION" \
   --output build/caddy
 CADDY_UPSTREAM="${CADDY_TAG#v}" BUILD_N=1 GITHUB_REPOSITORY=OWNER/REPO \
   nfpm package --packager deb --config packaging/nfpm.yaml --target build/
@@ -23,7 +25,7 @@ Use an actual repository slug for `OWNER/REPO`. Check shell syntax with `bash -n
 
 ## Coding Style & Naming Conventions
 
-Use two spaces for YAML indentation, four spaces in shell scripts, and tabs in the Caddyfile example. Keep package paths and names consistent with `caddy-geo`. Version inputs must remain a `v`-prefixed stable semver tag; release tags use `v<Caddy-version>-<build-number>`. Keep GitHub Actions references compatible with Renovate’s digest-pinning configuration.
+Use two spaces for YAML indentation, four spaces in shell scripts, and tabs in the Caddyfile example. Keep package paths and names consistent with `caddy-waf`. Version inputs must remain a `v`-prefixed stable semver tag; release tags use `v<Caddy-version>-<build-number>`. Keep GitHub Actions references compatible with Renovate’s digest-pinning configuration.
 
 ## Testing Guidelines
 

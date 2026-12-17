@@ -1,0 +1,4 @@
+DPkg::Pre-Install-Pkgs {
+    "/usr/lib/caddy-waf/validate-upgrade";
+};
+DPkg::Tools::Options::/usr/lib/caddy-waf/validate-upgrade::Version "1";

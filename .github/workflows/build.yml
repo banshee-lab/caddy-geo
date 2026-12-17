@@ -1,4 +1,4 @@
-name: Build and publish caddy-geo
+name: Build and publish caddy-waf
 
 on:
   push:
@@ -6,13 +6,14 @@ on:
     paths:
       - CADDY_VERSION
       - MAXMIND_PLUGIN_VERSION
+      - CORAZA_PLUGIN_VERSION
       - packaging/**
       - apt/**
       - .github/workflows/build.yml
   workflow_dispatch:
 
 concurrency:
-  group: caddy-geo-release
+  group: caddy-waf-release
   cancel-in-progress: false
 
 permissions:
@@ -52,9 +53,11 @@ jobs:
           set -euo pipefail
           CADDY_TAG="$(awk '!/^#/ && NF {print; exit}' CADDY_VERSION)"
           PLUGIN_VERSION="$(awk '!/^#/ && NF {print; exit}' MAXMIND_PLUGIN_VERSION)"
+          CORAZA_PLUGIN_VERSION="$(awk '!/^#/ && NF {print; exit}' CORAZA_PLUGIN_VERSION)"
           [[ "$CADDY_TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]] || { echo "Invalid Caddy version: $CADDY_TAG" >&2; exit 1; }
           CADDY_UPSTREAM="${BASH_REMATCH[1]}"
           [[ "$PLUGIN_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid plugin version: $PLUGIN_VERSION" >&2; exit 1; }
+          [[ "$CORAZA_PLUGIN_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid Coraza plugin version: $CORAZA_PLUGIN_VERSION" >&2; exit 1; }
           git fetch --tags --force
           LAST="$(git tag -l "v${CADDY_UPSTREAM}-*" | sed "s/^v${CADDY_UPSTREAM}-//" | grep -E '^[0-9]+$' | sort -n | tail -n1 || true)"
           BUILD_N=$(( ${LAST:-0} + 1 ))
@@ -66,28 +69,33 @@ jobs:
           fi
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git tag -a "$RELEASE_TAG" -m "caddy-geo ${DEB_VERSION}"
+          git tag -a "$RELEASE_TAG" -m "caddy-waf ${DEB_VERSION}"
           git push origin "$RELEASE_TAG"
           {
             echo "caddy_tag=$CADDY_TAG"
             echo "plugin_version=$PLUGIN_VERSION"
+            echo "coraza_plugin_version=$CORAZA_PLUGIN_VERSION"
             echo "caddy_upstream=$CADDY_UPSTREAM"
             echo "build_n=$BUILD_N"
             echo "deb_version=$DEB_VERSION"
             echo "release_tag=$RELEASE_TAG"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Build Caddy with MaxMind plugin
+      - name: Build Caddy with MaxMind and Coraza plugins
         env:
           CADDY_TAG: ${{ steps.version.outputs.caddy_tag }}
           PLUGIN_VERSION: ${{ steps.version.outputs.plugin_version }}
+          CORAZA_PLUGIN_VERSION: ${{ steps.version.outputs.coraza_plugin_version }}
         run: |
           set -euo pipefail
           mkdir -p build
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 xcaddy build "$CADDY_TAG" \
             --with "github.com/porech/caddy-maxmind-geolocation@$PLUGIN_VERSION" \
+            --with "github.com/corazawaf/coraza-caddy/v2@$CORAZA_PLUGIN_VERSION" \
             --output build/caddy
           build/caddy list-modules | grep -q '^http\.matchers\.maxmind_geolocation$'
+          # coraza_waf is the Caddyfile directive registered by the Coraza handler.
+          build/caddy list-modules | grep -q '^http\.handlers\.coraza_waf$'
 
       - name: Package Debian archive
         env:
@@ -99,7 +107,7 @@ jobs:
       - name: Attest package provenance
         uses: actions/attest-build-provenance@v4
         with:
-          subject-path: build/caddy-geo_*.deb
+          subject-path: build/caddy-waf_*.deb
 
       - name: Publish apt repository on GitHub Pages
         env:
@@ -154,12 +162,12 @@ jobs:
             git rm -rf . >/dev/null 2>&1 || true
             git clean -fdx
           fi
-          cp "$GITHUB_WORKSPACE"/build/caddy-geo_*.deb .
+          cp "$GITHUB_WORKSPACE"/build/caddy-waf_*.deb .
           mkdir -p conf
           sed "s/__APT_SIGNING_FINGERPRINT__/$APT_SIGNING_FINGERPRINT/" \
             "$GITHUB_WORKSPACE/apt/conf/distributions" > conf/distributions
-          reprepro --basedir . includedeb stable caddy-geo_"$DEB_VERSION"_amd64.deb
-          version_list="$(reprepro --basedir . --list-format '${version}\n' -T deb list stable caddy-geo | sort -u)"
+          reprepro --basedir . includedeb stable caddy-waf_"$DEB_VERSION"_amd64.deb
+          version_list="$(reprepro --basedir . --list-format '${version}\n' -T deb list stable caddy-waf | sort -u)"
           mapfile -t package_versions <<< "$version_list"
           sorted_versions=()
           for package_version in "${package_versions[@]}"; do
@@ -177,18 +185,18 @@ jobs:
             )
           done
           for ((index = 0; index < ${#sorted_versions[@]} - 3; index++)); do
-            reprepro --basedir . remove stable "caddy-geo=${sorted_versions[$index]}"
+            reprepro --basedir . remove stable "caddy-waf=${sorted_versions[$index]}"
           done
 
           gpg --batch --armor --export > key.asc
           touch .nojekyll
-          rm -f caddy-geo_*.deb
+          rm -f caddy-waf_*.deb
 
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git checkout --orphan publish-pages
           git add -A
-          git commit -m "Publish caddy-geo ${DEB_VERSION} apt repository"
+          git commit -m "Publish caddy-waf ${DEB_VERSION} apt repository"
           git push --force origin publish-pages:gh-pages
 
       - name: Create GitHub Release
@@ -197,6 +205,6 @@ jobs:
           RELEASE_TAG: ${{ steps.version.outputs.release_tag }}
           DEB_VERSION: ${{ steps.version.outputs.deb_version }}
         run: |
-          gh release create "$RELEASE_TAG" build/caddy-geo_*.deb \
-            --title "caddy-geo $DEB_VERSION" \
-            --notes "Custom Caddy build with MaxMind geolocation. Package version: $DEB_VERSION."
+          gh release create "$RELEASE_TAG" build/caddy-waf_*.deb \
+            --title "caddy-waf $DEB_VERSION" \
+            --notes "Custom Caddy build with Coraza WAF and MaxMind geolocation. Package version: $DEB_VERSION."

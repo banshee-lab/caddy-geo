@@ -1,7 +1,7 @@
-Origin: caddy-geo
-Label: caddy-geo
+Origin: caddy-waf
+Label: caddy-waf
 Codename: stable
 Architectures: amd64
 Components: main
-Description: Custom Caddy builds with MaxMind geolocation
+Description: Custom Caddy builds with Coraza WAF and MaxMind geolocation
 SignWith: __APT_SIGNING_FINGERPRINT__
