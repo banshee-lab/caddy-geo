@@ -1,0 +1,38 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Origin: caddy-waf
+Label: caddy-waf
+Codename: stable
+Date: Thu, 17 Dec 2026 16:43:38 UTC
+Architectures: amd64
+Components: main
+Description: Caddy WAF builds
+MD5Sum:
+ 8119c3acb9d72c17c88c92510cc8a705 1247 main/binary-amd64/Packages
+ 7f0456749b46057530d225803eb67769 599 main/binary-amd64/Packages.gz
+ 0b3362938e6f57b21710942b48c31840 129 main/binary-amd64/Release
+SHA1:
+ 5297fed09e0389675b25f5601f3673ac4187075c 1247 main/binary-amd64/Packages
+ 1239a978dbdf371caf9b6453c205aae973548a73 599 main/binary-amd64/Packages.gz
+ e91dba6a53a432df2864566d96ea0a43c2c9749a 129 main/binary-amd64/Release
+SHA256:
+ 7d526f80032e7c539f26b43a4192083dde4ba6e1cc5b6ef443a37599cb0f4f5a 1247 main/binary-amd64/Packages
+ 67cdde876c6c363d4be97e5e76a3a2e10db1b77ef5dc146917a84d0d4b9ea984 599 main/binary-amd64/Packages.gz
+ 3dac43780e044d950cc47c35bf03c9bfa58f6bc4843e79ac568ac553b33951c4 129 main/binary-amd64/Release
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCgAdFiEEFNluJtiEeSN8Nhtnz7E1435FXWcFAmskETwACgkQz7E1435F
+XWeAAg/9HYXm0xq9u5LZNWYCUcOWxXjit9RhRdpndcwqcXx4uUfuvzVvQEVonqRs
+2ng5sqkW6VP5i2ImK57b9LetwRHxkx0U03mC3Y9o56d8Xh4mUOXL575K6BvaGTyu
+D/0dxcPmwqlAlm98zIYPHH7qNCOYfZ2wlzIQH+sTuLtWJnzttE605jYMHk9dbZNX
+5YpzfwsWQzGGXvg5yXVnOe6ysiZejKA91zB8rT7KZZtOdLOC0+PL57CSHykkDYeF
+CUXD4AY2irt3e5DHdFU673icYwYzp5HtwVOKkYX1n1w7qtqWN4BTe3Uh7SD+Ic2x
+A6ft2ZK9/4ppXHsM2ewncfr0NZOjxY8Vf+RyloR/qoEfMy760aVFBzBpz9tJlZ2J
+P69Z4wTI2TWZC66gBv6ZHO2CFZ4q2noMh1wkKmqpte4Tq/90tDQzgHytd4cd/cT+
+pn8O6YQafrS7yG7RW0WM2gaV0O/euB0EjeBa9MtcIajypzPdP/u94gfLlIdhok/P
+ORWf/D9HKHLKXzeq7oN6LGWeLNXmxu4tiCNjwofWWFb7HAdry045UY6QxBsaiIBG
+OmM1tpn/ObJiMVPyDWc3hT8dF5utMYeoN3fcWLgiEB7y9gThULAtF6ChLc4R716p
+HnxXG0UlSJiER07sb/XoSThL7I3zWpSf8RJvLYBSiO1ZqItfOKY=
+=orNF
+-----END PGP SIGNATURE-----

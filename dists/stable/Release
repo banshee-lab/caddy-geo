@@ -1,0 +1,19 @@
+Origin: caddy-waf
+Label: caddy-waf
+Codename: stable
+Date: Thu, 17 Dec 2026 16:43:38 UTC
+Architectures: amd64
+Components: main
+Description: Caddy WAF builds
+MD5Sum:
+ 8119c3acb9d72c17c88c92510cc8a705 1247 main/binary-amd64/Packages
+ 7f0456749b46057530d225803eb67769 599 main/binary-amd64/Packages.gz
+ 0b3362938e6f57b21710942b48c31840 129 main/binary-amd64/Release
+SHA1:
+ 5297fed09e0389675b25f5601f3673ac4187075c 1247 main/binary-amd64/Packages
+ 1239a978dbdf371caf9b6453c205aae973548a73 599 main/binary-amd64/Packages.gz
+ e91dba6a53a432df2864566d96ea0a43c2c9749a 129 main/binary-amd64/Release
+SHA256:
+ 7d526f80032e7c539f26b43a4192083dde4ba6e1cc5b6ef443a37599cb0f4f5a 1247 main/binary-amd64/Packages
+ 67cdde876c6c363d4be97e5e76a3a2e10db1b77ef5dc146917a84d0d4b9ea984 599 main/binary-amd64/Packages.gz
+ 3dac43780e044d950cc47c35bf03c9bfa58f6bc4843e79ac568ac553b33951c4 129 main/binary-amd64/Release

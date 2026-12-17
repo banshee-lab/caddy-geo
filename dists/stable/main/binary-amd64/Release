@@ -1,0 +1,5 @@
+Component: main
+Origin: caddy-geo
+Label: caddy-geo
+Architecture: amd64
+Description: Custom Caddy builds with MaxMind geolocation

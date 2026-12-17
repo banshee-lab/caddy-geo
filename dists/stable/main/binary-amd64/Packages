@@ -1,0 +1,40 @@
+Package: caddy-geo
+Version: 2.11.9-6
+Architecture: amd64
+License: Apache-2.0
+Maintainer: Caddy Geo Maintainers <noreply@users.noreply.github.com>
+Installed-Size: 49422
+Replaces: caddy
+Provides: caddy
+Depends: adduser, systemd, apt
+Conflicts: caddy
+Homepage: https://github.com/banshee-lab/caddy-geo
+Priority: optional
+Section: 
+Filename: pool/main/c/caddy-geo/caddy-geo_2.11.9-6_amd64.deb
+Size: 18535704
+SHA256: 9792e0b4c1bc1d1d7e882741e8185c82c01d7bb1d5b62d269bf521fbd7ed2eab
+SHA1: 75437773805d05b727ed4cbdb73eae4b4a35ffc3
+MD5sum: a184219681ff83e2d0b2131567867c21
+Description: Caddy web server custom build with MaxMind geolocation
+
+Package: caddy-waf
+Version: 2.11.9-10
+Architecture: amd64
+License: Apache-2.0
+Maintainer: Caddy WAF Maintainers <noreply@users.noreply.github.com>
+Installed-Size: 55218
+Replaces: caddy, caddy-geo
+Provides: caddy
+Depends: adduser, systemd, apt
+Conflicts: caddy, caddy-geo
+Homepage: https://github.com/banshee-lab/caddy-waf
+Priority: optional
+Section: 
+Filename: pool/main/c/caddy-waf/caddy-waf_2.11.9-10_amd64.deb
+Size: 20430558
+SHA256: 34b260b2741699e00ecd36b753234c242789b0dbe81ca2f42bebd38886c77279
+SHA1: b4a4d530442cb008959292f566dfd0b5fbb5ac7a
+MD5sum: 0c9e7eced631f8ed8a73dc381b918093
+Description: Caddy WAF
+

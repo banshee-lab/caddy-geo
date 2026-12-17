@@ -1,0 +1,7 @@
+Origin: caddy-waf
+Label: caddy-waf
+Codename: stable
+Architectures: amd64
+Components: main
+Description: Caddy WAF builds
+SignWith: 14D96E26D88479237C361B67CFB135E37E455D67
