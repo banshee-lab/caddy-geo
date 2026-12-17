@@ -94,8 +94,8 @@ jobs:
             --with "github.com/corazawaf/coraza-caddy/v2@$CORAZA_PLUGIN_VERSION" \
             --output build/caddy
           build/caddy list-modules | grep -q '^http\.matchers\.maxmind_geolocation$'
-          # coraza_waf is the Caddyfile directive registered by the Coraza handler.
-          build/caddy list-modules | grep -q '^http\.handlers\.coraza_waf$'
+          # coraza_waf is the Caddyfile directive; its registered module ID is waf.
+          build/caddy list-modules | grep -q '^http\.handlers\.waf$'
 
       - name: Package Debian archive
         env:

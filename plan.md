@@ -124,7 +124,7 @@ vX.Y.Z
      --with "github.com/corazawaf/coraza-caddy/v2@$CORAZA_PLUGIN_VERSION" \
      --output build/caddy
    ```
-4. Sanity check: confirmar `http.matchers.maxmind_geolocation` y `http.handlers.coraza_waf` en `build/caddy list-modules`.
+4. Sanity check: confirmar `http.matchers.maxmind_geolocation` y `http.handlers.waf` en `build/caddy list-modules`.
 5. Empaquetar: `nfpm package -p deb -f packaging/nfpm.yaml` con `version: ${CADDY_UPSTREAM}` y `release: ${BUILD_N}`.
 6. Atestación de procedencia (`actions/attest-build-provenance`) sobre el `.deb`.
 7. Publicar el repo apt (sección 6).
