@@ -3,5 +3,5 @@ Label: caddy-waf
 Codename: stable
 Architectures: amd64
 Components: main
-Description: Custom Caddy builds with Coraza WAF and MaxMind geolocation
+Description: Caddy WAF builds
 SignWith: __APT_SIGNING_FINGERPRINT__

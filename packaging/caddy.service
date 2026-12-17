@@ -1,5 +1,5 @@
 [Unit]
-Description=Caddy (custom build)
+Description=Caddy WAF
 Documentation=https://caddyserver.com/docs/
 After=network-online.target
 Wants=network-online.target

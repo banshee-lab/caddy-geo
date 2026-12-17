@@ -207,4 +207,4 @@ jobs:
         run: |
           gh release create "$RELEASE_TAG" build/caddy-waf_*.deb \
             --title "caddy-waf $DEB_VERSION" \
-            --notes "Custom Caddy build with Coraza WAF and MaxMind geolocation. Package version: $DEB_VERSION."
+            --notes "Caddy WAF. Package version: $DEB_VERSION."

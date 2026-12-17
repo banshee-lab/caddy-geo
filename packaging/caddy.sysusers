@@ -1,1 +1,1 @@
-u caddy - "Caddy web server" /var/lib/caddy /usr/sbin/nologin
+u caddy - "Caddy WAF" /var/lib/caddy /usr/sbin/nologin

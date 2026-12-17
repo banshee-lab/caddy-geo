@@ -140,7 +140,7 @@ arch: amd64
 version: ${CADDY_UPSTREAM}      # 2.10.2
 release: ${BUILD_N}             # → Version: 2.10.2-7
 maintainer: <nombre> <mail>
-description: Caddy web server (custom build with Coraza WAF and MaxMind geolocation)
+description: Caddy WAF
 provides: [caddy]
 conflicts: [caddy, caddy-geo]
 replaces: [caddy, caddy-geo]
@@ -172,13 +172,13 @@ scripts:
 
 `caddy.sysusers`:
 ```
-u caddy - "Caddy web server" /var/lib/caddy /usr/sbin/nologin
+u caddy - "Caddy WAF" /var/lib/caddy /usr/sbin/nologin
 ```
 
 `caddy.service` (basada en la unit oficial):
 ```ini
 [Unit]
-Description=Caddy (custom build)
+Description=Caddy WAF
 After=network-online.target
 Wants=network-online.target
 

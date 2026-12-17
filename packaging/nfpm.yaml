@@ -4,7 +4,7 @@ platform: linux
 version: ${CADDY_UPSTREAM}
 release: ${BUILD_N}
 maintainer: Caddy WAF Maintainers <noreply@users.noreply.github.com>
-description: Caddy web server custom build with Coraza WAF and MaxMind geolocation
+description: Caddy WAF
 vendor: caddy-waf
 homepage: https://github.com/${GITHUB_REPOSITORY}
 license: Apache-2.0
